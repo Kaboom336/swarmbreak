@@ -1,0 +1,10 @@
+{
+	"name": "SafeDataDailyRewards",
+	"tree": {
+		"$className": "Model",
+		"PlayerData": { "$path": "../../kit/src/PlayerData.luau" },
+		"DailyRewards": { "$path": "../../kit/src/DailyRewards.luau" },
+		"ExampleSetup": { "$path": "example/ExampleSetup.server.luau" },
+		"DailyButton": { "$path": "example/DailyButton.client.luau" }
+	}
+}

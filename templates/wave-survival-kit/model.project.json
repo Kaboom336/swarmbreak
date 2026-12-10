@@ -1,0 +1,27 @@
+{
+	"name": "WaveSurvivalKit",
+	"tree": {
+		"$className": "Model",
+		"Installer": { "$path": "installer/Installer.server.luau" },
+		"ServerScriptService": {
+			"$className": "Folder",
+			"WaveSurvivalKit": {
+				"$className": "Folder",
+				"Modules": {
+					"$className": "Folder",
+					"PlayerData": { "$path": "../../kit/src/PlayerData.luau" },
+					"WaveSystem": { "$path": "../../kit/src/WaveSystem.luau" },
+					"Shop": { "$path": "../../kit/src/Shop.luau" },
+					"DailyRewards": { "$path": "../../kit/src/DailyRewards.luau" }
+				},
+				"Config": { "$path": "game/Config.luau" },
+				"Game": { "$path": "game/Game.luau" },
+				"World": { "$path": "game/World.luau" }
+			}
+		},
+		"StarterPlayerScripts": {
+			"$className": "Folder",
+			"WaveKitHud": { "$path": "game/Hud.client.luau" }
+		}
+	}
+}

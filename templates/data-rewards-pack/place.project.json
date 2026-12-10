@@ -1,0 +1,16 @@
+{
+	"name": "SafeDataDailyRewards",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"PlayerData": { "$path": "../../kit/src/PlayerData.luau" },
+			"DailyRewards": { "$path": "../../kit/src/DailyRewards.luau" },
+			"ExampleSetup": { "$path": "example/ExampleSetup.server.luau" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"DailyButton": { "$path": "example/DailyButton.client.luau" }
+			}
+		}
+	}
+}
