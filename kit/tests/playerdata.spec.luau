@@ -115,3 +115,12 @@ test("a lock refreshed within the timeout still counts as live", function()
 	ds.rows.Player_7 = { Data = { Coins = 5 }, Lock = { JobId = "server-B", Time = now - 100 } }
 	eq(newStore(ds):_load(7).Loaded, false, "still blocked")
 end)
+
+test("Studio without API access plays with in-memory data and Save reports success", function()
+	local store = PlayerData.new({ StoreName = "Test", Template = TEMPLATE, MemoryOnly = true })
+	local session = store:_load(7)
+	eq(session.Loaded, true, "loaded in memory")
+	eq(store:_save(7, false), true, "save is a no-op that succeeds")
+	local live = PlayerData.new({ StoreName = "Test", Template = TEMPLATE })
+	eq(live:_load(8).Loaded, false, "no store outside Studio stays not loaded")
+end)

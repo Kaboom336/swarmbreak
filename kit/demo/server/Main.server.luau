@@ -15,6 +15,8 @@ local PlayerData = require(Kit.PlayerData)
 local WaveSystem = require(Kit.WaveSystem)
 local Shop = require(Kit.Shop)
 local DailyRewards = require(Kit.DailyRewards)
+local Monetization = require(Kit.Monetization)
+local Onboarding = require(Kit.Onboarding)
 local World = require(script.Parent.World)
 
 -- 1. Saving -------------------------------------------------------------------------------
@@ -28,6 +30,7 @@ local store = PlayerData.new({
 		Streak = 0,
 		Receipts = {},
 		Owned = {},
+		OnboardingDone = false,
 	},
 	Leaderstats = { "Coins", "Kills", "BestWave" },
 	AutosaveSeconds = 30,
@@ -35,40 +38,119 @@ local store = PlayerData.new({
 store:Start()
 
 -- 2. Shop ----------------------------------------------------------------------------------
--- Replace the 0 ids with real ones from Creator Dashboard > Monetization to test Robux prompts.
-local shop = Shop.new({
-	Store = store,
-	Items = {
-		SpeedCoil = {
-			Price = 100,
-			Currency = "Coins",
-			OneTime = true,
-			Grant = function(player)
-				local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-				if hum then
-					hum.WalkSpeed = 24 -- also re-applied on every spawn below
-				end
-			end,
-		},
+-- DemoMode (an attribute on Workspace, set in the Properties window before pressing Play):
+--   "Before": a typical game. Shop hidden behind a menu, "You need more coins" and nothing else,
+--             no tutorial, blaster sits in the backpack, 8 second wait before anything happens.
+--   "After":  the upgrade. Shop stands on the map, smart coin-pack prompt with auto-buy,
+--             starter pack offer, a 5 Robux impulse item, guided first 90 seconds, auto-equip,
+--             action starts in 3 seconds.
+local MODE = if workspace:GetAttribute("DemoMode") == "Before" then "Before" else "After"
+workspace:SetAttribute("DemoMode", MODE)
+print("Demo mode:", MODE, "(change Workspace > Attributes > DemoMode, then press Play)")
+
+-- Items both modes sell for coins.
+local function giveSpeed(player: Player)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = 24 -- also re-applied on every spawn below
+	end
+end
+local function paintBlaster(player: Player)
+	local tool = (player.Character and player.Character:FindFirstChild("Blaster"))
+		or player:FindFirstChild("Backpack")
+			and (player :: any).Backpack:FindFirstChild("Blaster")
+	local handle = tool and tool:FindFirstChild("Handle") :: BasePart?
+	if handle then
+		handle.Color = Color3.fromRGB(255, 196, 60)
+	end
+end
+local coinItems: { [string]: any } = {
+	SpeedCoil = {
+		Price = 250,
+		Currency = "Coins",
+		OneTime = true,
+		Display = "Speed Coil",
+		Grant = function(player)
+			giveSpeed(player)
+		end,
 	},
-	GamePasses = {
-		VIP = {
-			Id = 0,
-			OnOwned = function(player)
-				player:SetAttribute("VIP", true)
-			end,
-		},
+	GoldenBlaster = {
+		Price = 1000,
+		Currency = "Coins",
+		OneTime = true,
+		Display = "Golden Blaster",
+		Grant = function(player)
+			paintBlaster(player)
+		end,
 	},
-	Products = {
-		Coins500 = {
+}
+
+local shop: any, monetization: any, onboarding: any = nil, nil, nil
+if MODE == "Before" then
+	-- Replace the 0 ids with real ones from Creator Dashboard > Monetization to test Robux prompts.
+	shop = Shop.new({
+		Store = store,
+		Items = coinItems,
+		GamePasses = {
+			VIP = {
+				Id = 0,
+				OnOwned = function(player)
+					player:SetAttribute("VIP", true)
+				end,
+			},
+		},
+		Products = {
+			Coins500 = {
+				Id = 0,
+				Grant = function(_, data)
+					data.Coins += 500
+				end,
+			},
+		},
+	})
+	shop:Start()
+else
+	-- Developer product ids: Creator Dashboard > your experience > Monetization > Developer Products.
+	-- Left at 0, Studio simulates the purchase (clearly labelled) so you can test right away.
+	monetization = Monetization.new({
+		Store = store,
+		Currency = "Coins",
+		Items = coinItems,
+		CoinPacks = {
+			Coins100 = { Id = 0, Amount = 100, Robux = 25, Display = "100 Coins" },
+			Coins500 = { Id = 0, Amount = 500, Robux = 99, Display = "500 Coins" },
+			Coins1500 = { Id = 0, Amount = 1500, Robux = 249, Display = "1,500 Coins" },
+		},
+		StarterPack = {
 			Id = 0,
-			Grant = function(_, data)
+			Robux = 49,
+			Display = "Starter Pack: 500 Coins + Speed Coil",
+			OfferAfterSeconds = 40,
+			Grant = function(player, data)
 				data.Coins += 500
+				data.Owned.SpeedCoil = true
+				giveSpeed(player)
 			end,
 		},
-	},
-})
-shop:Start()
+		Impulse = {
+			Shield = {
+				Id = 0,
+				Robux = 5,
+				Display = "Shield (15s)",
+				Grant = function(player)
+					local char = player.Character
+					if char then
+						local ff = Instance.new("ForceField")
+						ff.Parent = char
+						game:GetService("Debris"):AddItem(ff, 15)
+					end
+				end,
+			},
+		},
+		SimulateInStudio = true,
+	})
+	monetization:Start()
+end
 
 -- 3. Daily rewards -------------------------------------------------------------------------
 local daily = DailyRewards.new({
@@ -103,7 +185,7 @@ local waves = WaveSystem.new({
 	},
 	Bosses = { "Brute", "Queen" },
 	ChasePlayers = true,
-	Settings = { IntermissionSeconds = 8 },
+	Settings = { IntermissionSeconds = if MODE == "After" then 3 else 8 },
 })
 
 waves.OnEnemyKilled = function(model, killer)
@@ -113,6 +195,9 @@ waves.OnEnemyKilled = function(model, killer)
 			data.Coins += reward
 			data.Kills += 1
 		end)
+		if onboarding then
+			onboarding:Complete(killer, "Kill")
+		end
 	end
 end
 
@@ -205,16 +290,69 @@ fire.OnServerEvent:Connect(function(player, aim)
 		tag.Name = "creator"
 		tag.Value = player
 		tag.Parent = hum
-		hum:TakeDamage(if player:GetAttribute("VIP") then 30 else 20)
+		local data = store:Get(player)
+		local golden = data and data.Owned.GoldenBlaster
+		hum:TakeDamage(if golden then 40 elseif player:GetAttribute("VIP") then 30 else 20)
 	end
 end)
 
--- Owned shop items apply on every spawn.
+-- 5. The first 90 seconds (After mode) ----------------------------------------------------
+if monetization then
+	local events = ReplicatedStorage:WaitForChild("MonetizationEvents") :: RemoteEvent
+	local coilPad, coilPrompt = World.buildShopStand(
+		"SpeedCoil",
+		"Speed Coil",
+		"250 coins",
+		Color3.fromRGB(60, 200, 120),
+		Vector3.new(-14, 0, -24)
+	)
+	local _, goldPrompt = World.buildShopStand(
+		"GoldenBlaster",
+		"Golden Blaster",
+		"1,000 coins",
+		Color3.fromRGB(255, 196, 60),
+		Vector3.new(14, 0, -24)
+	)
+	for itemName, prompt in { SpeedCoil = coilPrompt, GoldenBlaster = goldPrompt } do
+		(prompt :: ProximityPrompt).Triggered:Connect(function(player)
+			local r = monetization:Buy(player, itemName)
+			events:FireClient(
+				player,
+				{ Type = "Result", Ok = r.Ok, Message = r.Message, Pack = r.Pack }
+			)
+			if r.Ok and onboarding then
+				onboarding:Complete(player, "Shop")
+			end
+		end)
+	end
+
+	onboarding = Onboarding.new({
+		Store = store,
+		Steps = {
+			{ Id = "Kill", Text = "Click to blast an enemy!" },
+			{
+				Id = "Shop",
+				Text = "Spend your coins: walk to the Speed Coil",
+				Target = coilPad,
+				Radius = 7,
+			},
+		},
+	})
+	onboarding:Start()
+end
+
+-- Owned shop items apply on every spawn; After mode also puts the blaster in your hand.
 Players.PlayerAdded:Connect(function(player)
 	player.CharacterAdded:Connect(function(char)
 		local hum = char:WaitForChild("Humanoid") :: Humanoid
 		local data = store:Get(player)
 		hum.WalkSpeed = if data and data.Owned.SpeedCoil then 24 else 16
+		if MODE == "After" then
+			task.spawn(Onboarding.autoEquip, player, "Blaster")
+		end
+		if data and data.Owned.GoldenBlaster then
+			task.delay(0.5, paintBlaster, player)
+		end
 	end)
 end)
 Players.PlayerRemoving:Connect(function(player)

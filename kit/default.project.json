@@ -5,20 +5,51 @@
 		"ServerScriptService": {
 			"Kit": {
 				"$className": "Folder",
-				"PlayerData": { "$path": "src/PlayerData.luau" },
-				"DailyRewards": { "$path": "src/DailyRewards.luau" },
-				"Shop": { "$path": "src/Shop.luau" },
-				"WaveSystem": { "$path": "src/WaveSystem.luau" }
+				"PlayerData": {
+					"$path": "src/PlayerData.luau"
+				},
+				"DailyRewards": {
+					"$path": "src/DailyRewards.luau"
+				},
+				"Shop": {
+					"$path": "src/Shop.luau"
+				},
+				"WaveSystem": {
+					"$path": "src/WaveSystem.luau"
+				},
+				"Monetization": {
+					"$path": "src/Monetization.luau"
+				},
+				"Onboarding": {
+					"$path": "src/Onboarding.luau"
+				}
 			},
-			"Demo": { "$path": "demo/server" }
+			"Demo": {
+				"$path": "demo/server"
+			}
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"DemoHud": { "$path": "demo/client/DemoHud.client.luau" }
+				"DemoHud": {
+					"$path": "demo/client/DemoHud.client.luau"
+				},
+				"MonetizationHud": {
+					"$path": "demo/client/MonetizationHud.client.luau"
+				},
+				"OnboardingClient": {
+					"$path": "demo/client/OnboardingClient.client.luau"
+				}
 			}
 		},
 		"Lighting": {
-			"$properties": { "ClockTime": 15 }
+			"$properties": {
+				"ClockTime": 15
+			}
+		},
+		"Workspace": {
+			"$attributes": {
+				"DemoMode": "After"
+			}
 		}
 	}
 }

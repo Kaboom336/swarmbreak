@@ -50,6 +50,7 @@ export type Options = {
 	DataStore: any?,
 	JobId: string?,
 	Clock: (() -> number)?,
+	MemoryOnly: boolean?, -- set automatically in Studio without API access
 	Wait: ((number) -> ())?,
 }
 
@@ -74,6 +75,7 @@ export type Store = typeof(setmetatable(
 		_wait: (number) -> (),
 		_sessions: { [number]: Session },
 		_loadedCallbacks: { (Player, Data) -> () },
+		_memoryOnly: boolean?,
 	},
 	PlayerData
 ))
@@ -138,6 +140,7 @@ function PlayerData.new(options: Options): Store
 		end,
 		_sessions = {},
 		_loadedCallbacks = {},
+		_memoryOnly = options.MemoryOnly,
 	}, PlayerData)
 	return self
 end
@@ -170,7 +173,9 @@ function PlayerData._load(self: Store, userId: number): Session
 
 	local store = self._store
 	if not store then
-		-- No DataStore (Studio without API access): play with fresh data, never save.
+		-- No DataStore. In Studio without API access, play with fresh in-memory data so the
+		-- game is still testable; anywhere else, stay "not loaded" so nothing is overwritten.
+		session.Loaded = self._memoryOnly == true
 		return session
 	end
 
@@ -221,6 +226,9 @@ end
 function PlayerData._save(self: Store, userId: number, release: boolean): boolean
 	local session = self._sessions[userId]
 	local store = self._store
+	if self._memoryOnly and session and session.Loaded then
+		return true -- Studio without API access: nothing to save to, so "saved" is true
+	end
 	if not session or not session.Loaded or not store then
 		return false
 	end
@@ -337,8 +345,11 @@ function PlayerData.Start(self: Store)
 		end
 		if ok then
 			self._store = store
+		elseif RunService:IsStudio() then
+			self._memoryOnly = true
+			warn("PlayerData: no DataStore access in Studio, using in-memory data (not saved)")
 		else
-			warn("PlayerData: no DataStore access (Studio?), data will not save this session")
+			warn("PlayerData: no DataStore access, data will not load or save this session")
 		end
 	end
 

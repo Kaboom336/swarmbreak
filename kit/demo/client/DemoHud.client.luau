@@ -9,7 +9,9 @@ local player = Players.LocalPlayer
 local mouse = player:GetMouse()
 local WaveState = ReplicatedStorage:WaitForChild("WaveState")
 local DailyRemote = ReplicatedStorage:WaitForChild("DailyRewards") :: RemoteFunction
-local ShopRemote = ReplicatedStorage:WaitForChild("Shop") :: RemoteFunction
+-- After mode replaces this shop with MonetizationHud; only the Before mode uses it.
+local AFTER = workspace:GetAttribute("DemoMode") ~= "Before"
+local ShopRemote = if AFTER then nil else ReplicatedStorage:WaitForChild("Shop") :: RemoteFunction
 local Fire = ReplicatedStorage:WaitForChild("DemoFire") :: RemoteEvent
 local ShotFx = ReplicatedStorage:WaitForChild("DemoShotFx") :: RemoteEvent
 
@@ -251,10 +253,11 @@ local function refreshDaily()
 	end
 	local streakDone = if s.Claimable then (s.Day - 1) else s.Day
 	for i, box in boxes do
-		local reward = s.Rewards[i];
-		(box :: any).Amount.Text = tostring(reward.Coins or 0);
-		(box :: any).Check.Text = if i <= streakDone then "CLAIMED" else "";
-		(box :: any).Stroke.Color = if i == s.Day and s.Claimable then GOLD else DARK
+		local reward = s.Rewards[i]
+		local b = box :: any
+		b.Amount.Text = tostring(reward.Coins or 0)
+		b.Check.Text = if i <= streakDone then "CLAIMED" else ""
+		b.Stroke.Color = if i == s.Day and s.Claimable then GOLD else DARK
 	end
 	claimButton.Visible = s.Claimable
 	dailyInfo.Text = if s.Claimable
@@ -278,14 +281,22 @@ claimButton.Activated:Connect(function()
 end)
 
 -- Shop panel
-local shopFrame, shopBody = panel("Shop", 260)
+local shopFrame, shopBody = panel("Shop", 320)
 local shopRows = {
 	{
 		Title = "Speed Coil",
 		Sub = "Run faster. Forever.",
-		Price = "100 coins",
+		Price = "250 coins",
 		Action = "Buy",
 		Name = "SpeedCoil",
+		Color = Color3.fromRGB(60, 170, 110),
+	},
+	{
+		Title = "Golden Blaster",
+		Sub = "Double damage",
+		Price = "1000 coins",
+		Action = "Buy",
+		Name = "GoldenBlaster",
 		Color = Color3.fromRGB(60, 170, 110),
 	},
 	{
@@ -336,6 +347,9 @@ for i, row in shopRows do
 		Parent = card,
 	})
 	buy.Activated:Connect(function()
+		if not ShopRemote then
+			return
+		end
 		local r = ShopRemote:InvokeServer(row.Action, row.Name)
 		if r.Message ~= "" then
 			showToast(
@@ -364,6 +378,7 @@ dailyButton.Activated:Connect(function()
 		refreshDaily()
 	end
 end)
+shopButton.Visible = not AFTER
 shopButton.Activated:Connect(function()
 	dailyFrame.Visible = false
 	shopFrame.Visible = not shopFrame.Visible
