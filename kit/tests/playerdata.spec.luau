@@ -109,3 +109,9 @@ test("a save is refused if another server took the lock", function()
 	ds.rows.Player_6.Lock = { JobId = "server-B", Time = now }
 	eq(s:_save(6, false), false, "refused")
 end)
+
+test("a lock refreshed within the timeout still counts as live", function()
+	local ds = fakeStore()
+	ds.rows.Player_7 = { Data = { Coins = 5 }, Lock = { JobId = "server-B", Time = now - 100 } }
+	eq(newStore(ds):_load(7).Loaded, false, "still blocked")
+end)

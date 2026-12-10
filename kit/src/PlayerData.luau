@@ -10,7 +10,8 @@
 	  - Never saves over real data with a blank profile: if a load fails, that player's data is
 	    marked "not loaded" and nothing is written for them this session.
 	  - Session lock: if the player's last server hasn't finished saving yet (fast server hop),
-	    it waits for that save instead of loading stale data. A lock older than LockTimeout
+	    it waits for that save instead of loading stale data. Live servers refresh their locks
+	    on every autosave, so a lock that hasn't been refreshed for LockTimeout seconds
 	    (a crashed server) is taken over.
 	  - Optional leaderstats: list number fields and they show on the player list, kept in sync.
 
@@ -42,7 +43,7 @@ export type Options = {
 	Template: Data,
 	Leaderstats: { string }?, -- number fields to show on the player list
 	AutosaveSeconds: number?, -- default 60
-	LockTimeout: number?, -- seconds before another server's lock counts as dead, default 600
+	LockTimeout: number?, -- seconds without a save before a lock counts as dead, default 3 autosaves + 30
 	Retries: number?, -- attempts per DataStore call, default 4
 
 	-- For tests only: stand-ins for Roblox services so the logic runs outside Studio.
@@ -174,14 +175,14 @@ function PlayerData._load(self: Store, userId: number): Session
 	end
 
 	local key = "Player_" .. userId
-	local timeout = self._options.LockTimeout or 600
+	local timeout = self._options.LockTimeout or (self._options.AutosaveSeconds or 60) * 3 + 30
 
 	-- Try to take the lock. If another server still holds it, wait and try again:
 	-- that server is usually mid-save after the player hopped servers.
 	for _ = 1, 6 do
 		local blocked = false
 		local ok, record = self:_retry(function()
-			return store:UpdateAsync(key, function(old: any)
+			return store:UpdateAsync(key, function(old: any): Record?
 				local now = self._clock()
 				if not PlayerData.canTakeLock(old, self._jobId, now, timeout) then
 					blocked = true
@@ -226,7 +227,7 @@ function PlayerData._save(self: Store, userId: number, release: boolean): boolea
 
 	local stolen = false
 	local ok, err = self:_retry(function()
-		return store:UpdateAsync("Player_" .. userId, function(old: any)
+		return store:UpdateAsync("Player_" .. userId, function(old: any): Record?
 			if
 				type(old) == "table"
 				and type(old.Lock) == "table"
@@ -276,6 +277,11 @@ function PlayerData.Update(self: Store, player: Player, fn: (Data) -> ()): boole
 	return true
 end
 
+-- Save a player's data right now (e.g. after a Robux purchase). Returns true when saved.
+function PlayerData.Save(self: Store, player: Player): boolean
+	return self:_save(player.UserId, false)
+end
+
 -- Run fn(player, data) once each player's data has loaded.
 function PlayerData.OnLoaded(self: Store, fn: (Player, Data) -> ())
 	table.insert(self._loadedCallbacks, fn)
@@ -322,17 +328,25 @@ function PlayerData.Start(self: Store)
 		local ok, store = pcall(function()
 			return game:GetService("DataStoreService"):GetDataStore(self._options.StoreName)
 		end)
+		-- In Studio, a place without API access returns a store whose calls all fail.
+		-- Probe once so Studio tests fall back to in-memory data instead of kicking you.
+		if ok and RunService:IsStudio() then
+			ok = pcall(function()
+				return store:GetAsync("__probe")
+			end)
+		end
 		if ok then
 			self._store = store
-		elseif RunService:IsStudio() then
-			warn("PlayerData: no DataStore access in Studio, data will not save")
+		else
+			warn("PlayerData: no DataStore access (Studio?), data will not save this session")
 		end
 	end
 
 	local function onJoin(player: Player)
 		local session = self:_load(player.UserId)
 		if not player.Parent then
-			-- Left while loading: release the lock right away.
+			-- Left while loading: put the session back so the save can release the lock.
+			self._sessions[player.UserId] = session
 			self:_save(player.UserId, true)
 			self._sessions[player.UserId] = nil
 			return
@@ -360,8 +374,10 @@ function PlayerData.Start(self: Store)
 	task.spawn(function()
 		while true do
 			task.wait(self._options.AutosaveSeconds or 60)
+			-- Save every loaded player, changed or not: the write also refreshes their
+			-- session lock, which is how other servers can tell this server is alive.
 			for userId, session in self._sessions do
-				if session.Dirty then
+				if session.Loaded then
 					task.spawn(self._save, self, userId, false)
 				end
 			end
