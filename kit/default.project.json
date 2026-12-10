@@ -1,0 +1,24 @@
+{
+	"name": "ShowcaseKit",
+	"tree": {
+		"$className": "DataModel",
+		"ServerScriptService": {
+			"Kit": {
+				"$className": "Folder",
+				"PlayerData": { "$path": "src/PlayerData.luau" },
+				"DailyRewards": { "$path": "src/DailyRewards.luau" },
+				"Shop": { "$path": "src/Shop.luau" },
+				"WaveSystem": { "$path": "src/WaveSystem.luau" }
+			},
+			"Demo": { "$path": "demo/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"DemoHud": { "$path": "demo/client/DemoHud.client.luau" }
+			}
+		},
+		"Lighting": {
+			"$properties": { "ClockTime": 15 }
+		}
+	}
+}
