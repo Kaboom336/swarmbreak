@@ -159,7 +159,7 @@ end
 	Buy an item with coins. If the player is short, queue the item and show the Robux prompt
 	for the smallest coin pack that covers it. Returns { Ok, Message, Shortfall?, Pack? }.
 ]]
-function Monetization.Buy(self: any, player: Player, name: any)
+function Monetization.Buy(self: any, player: Player, name: any): any
 	local items = self._options.Items or {}
 	if type(name) ~= "string" or not items[name] then
 		return { Ok = false, Message = "That item doesn't exist." }
