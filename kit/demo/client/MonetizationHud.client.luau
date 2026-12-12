@@ -26,6 +26,8 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "MonetizationHud"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+-- Sibling: children always draw over their parent, so raised panels keep their text visible.
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function make(className: string, props: { [string]: any }, children: { any }?): any
