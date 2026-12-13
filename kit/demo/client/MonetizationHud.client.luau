@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
 
 if workspace:GetAttribute("DemoMode") == "Before" then
 	return
@@ -55,6 +56,50 @@ local function text(props: { [string]: any }): TextLabel
 	end
 	return make("TextLabel", base)
 end
+-- A quick "pop" so the eye goes where we want it. Uses a UIScale so layouts don't shift.
+local function scaleOf(g: GuiObject): UIScale
+	local found = g:FindFirstChildOfClass("UIScale")
+	if found then
+		return found
+	end
+	local sc = Instance.new("UIScale")
+	sc.Parent = g
+	return sc
+end
+local function pop(gui_: GuiObject, from: number?)
+	local sc = scaleOf(gui_)
+	sc.Scale = from or 1.15
+	TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+-- Panels grow in from small with a little overshoot.
+local function openPanel(g: GuiObject)
+	g.Visible = true
+	pop(g, 0.6)
+end
+
+-- Sounds: built-in client sounds, no uploaded assets needed.
+local function sfx(id: string, volume: number, pitch: number)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume
+	s.PlaybackSpeed = pitch
+	SoundService:PlayLocalSound(s)
+	task.delay(3, function()
+		s:Destroy()
+	end)
+end
+local function clickSfx()
+	sfx("rbxasset://sounds/clickfast.wav", 0.5, 1.1)
+end
+local function coinSfx()
+	sfx("rbxasset://sounds/electronicpingshort.wav", 0.35, 1.6)
+end
+local function unlockSfx()
+	sfx("rbxasset://sounds/electronicpingshort.wav", 0.7, 1)
+	task.delay(0.12, sfx, "rbxasset://sounds/electronicpingshort.wav", 0.7, 1.26)
+	task.delay(0.24, sfx, "rbxasset://sounds/electronicpingshort.wav", 0.8, 1.5)
+end
+
 local function button(label: string, color: Color3, props: { [string]: any }): TextButton
 	local base: { [string]: any } = {
 		Text = label,
@@ -66,22 +111,78 @@ local function button(label: string, color: Color3, props: { [string]: any }): T
 	for k, v in props do
 		base[k] = v
 	end
-	return make("TextButton", base, {
+	local b = make("TextButton", base, {
 		corner(10),
 		make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) }),
+		make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(WHITE, Color3.fromRGB(200, 200, 200)),
+		}),
 	})
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(scaleOf(b), TweenInfo.new(0.06), { Scale = 0.92 }):Play()
+	end)
+	b.MouseButton1Up:Connect(function()
+		TweenService:Create(scaleOf(b), TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 })
+			:Play()
+	end)
+	b.Activated:Connect(clickSfx)
+	return b
 end
--- A quick "pop" so the eye goes where we want it.
-local function pop(gui_: GuiObject)
-	local size = gui_.Size
-	gui_.Size = UDim2.new(
-		size.X.Scale * 1.15,
-		size.X.Offset * 1.15,
-		size.Y.Scale * 1.15,
-		size.Y.Offset * 1.15
-	)
-	TweenService:Create(gui_, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = size }):Play()
+-- Unlock burst: sparkles around the character, a quick FOV punch and a gold screen flash.
+local flash: Frame
+local function burst()
+	unlockSfx()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		local att = Instance.new("Attachment")
+		att.Parent = root
+		local p = Instance.new("ParticleEmitter")
+		p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		p.Color = ColorSequence.new(Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 120, 200))
+		p.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.6),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		p.Lifetime = NumberRange.new(0.6, 1.1)
+		p.Speed = NumberRange.new(14, 26)
+		p.SpreadAngle = Vector2.new(180, 180)
+		p.Drag = 4
+		p.LightEmission = 1
+		p.Rate = 0
+		p.Parent = att
+		p:Emit(80)
+		task.delay(2, function()
+			att:Destroy()
+		end)
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		local fov = cam.FieldOfView
+		TweenService
+			:Create(cam, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { FieldOfView = fov + 10 })
+			:Play()
+		task.delay(0.12, function()
+			TweenService
+				:Create(cam, TweenInfo.new(0.5, Enum.EasingStyle.Back), { FieldOfView = fov })
+				:Play()
+		end)
+	end
+	if flash then
+		flash.BackgroundTransparency = 0.55
+		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+	end
 end
+
+flash = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(255, 215, 100),
+	BackgroundTransparency = 1,
+	ZIndex = 30,
+	Active = false,
+	Parent = gui,
+})
 
 -- Toasts (center, big for good news) -------------------------------------------------------
 local toast = text({
@@ -140,14 +241,42 @@ local plus = button("+", ROBUX, {
 task.spawn(function()
 	local stats = player:WaitForChild("leaderstats")
 	local coins = stats:WaitForChild("Coins") :: NumberValue
-	local function refresh()
-		coinsText.Text = string.format("%d coins", coins.Value)
-	end
-	coins.Changed:Connect(function()
-		refresh()
-		pop(counter)
+	-- The number rolls up to the new value instead of jumping, with a floating "+N".
+	local shown = Instance.new("NumberValue")
+	shown.Value = coins.Value
+	shown.Changed:Connect(function(v: number)
+		coinsText.Text = string.format("%d coins", math.floor(v + 0.5))
 	end)
-	refresh()
+	coinsText.Text = string.format("%d coins", coins.Value)
+	local last = coins.Value
+	coins.Changed:Connect(function()
+		local delta = coins.Value - last
+		last = coins.Value
+		local t = math.clamp(math.abs(delta) / 60, 0.25, 0.9)
+		TweenService:Create(shown, TweenInfo.new(t, Enum.EasingStyle.Quad), { Value = coins.Value })
+			:Play()
+		pop(counter, 1.12)
+		if delta > 0 then
+			coinSfx()
+			local f = text({
+				Text = "+" .. delta,
+				TextColor3 = GOLD,
+				TextStrokeTransparency = 0.3,
+				Position = UDim2.new(0, 210, 0, 6),
+				Size = UDim2.new(0, 90, 0, 36),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = counter,
+			})
+			TweenService:Create(f, TweenInfo.new(0.9, Enum.EasingStyle.Quad), {
+				Position = UDim2.new(0, 210, 0, -30),
+				TextTransparency = 1,
+				TextStrokeTransparency = 1,
+			}):Play()
+			task.delay(1, function()
+				f:Destroy()
+			end)
+		end
+	end)
 end)
 
 -- Shop panel ---------------------------------------------------------------------------------
@@ -188,6 +317,9 @@ local function feedback(r: any)
 			showToast(r.Message .. " Grab a coin pack and it's yours!", GOLD)
 		else
 			showToast(r.Message, color)
+			if r.Ok and r.Message == "Purchased!" then
+				burst()
+			end
 		end
 	end
 end
@@ -285,8 +417,7 @@ local function drawShop()
 end
 
 local function openShop()
-	shop.Visible = true
-	pop(shop)
+	openPanel(shop)
 	drawShop()
 end
 plus.Activated:Connect(openShop)
@@ -410,24 +541,25 @@ Events.OnClientEvent:Connect(function(e: any)
 		if cat.StarterPack and not cat.StarterPack.Owned then
 			offerSub.Text = cat.StarterPack.Display
 			offerBuy.Text = string.format("R$ %d", cat.StarterPack.Robux or 0)
-			offer.Visible = true
-			pop(offer)
+			openPanel(offer)
+			sfx("rbxasset://sounds/electronicpingshort.wav", 0.5, 0.8)
 		end
 	elseif e.Type == "SimPrompt" then
 		simName = e.Name
 		simTitle.Text = e.Display
 		simPrice.Text = string.format("R$ %d", e.Robux or 0)
 		offer.Visible = false
-		sim.Visible = true
-		pop(sim)
+		openPanel(sim)
 	elseif e.Type == "AutoBought" then
 		showToast(string.upper(e.Display or e.Name) .. " UNLOCKED!", GOLD)
+		burst()
 		if shop.Visible then
 			drawShop()
 		end
 	elseif e.Type == "Granted" then
 		if e.Name == "StarterPack" then
 			showToast("Starter Pack claimed!", GOLD)
+			burst()
 		elseif not e.Auto then
 			showToast((e.Display or e.Name) .. "!", PINK)
 		end
