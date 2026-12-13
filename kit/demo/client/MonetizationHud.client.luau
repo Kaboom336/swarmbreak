@@ -309,8 +309,9 @@ task.spawn(function()
 	local cat = Remote:InvokeServer("Catalog")
 	for i, item in cat.Impulse do
 		button(string.format("%s  R$ %d", item.Display, item.Robux or 0), PINK, {
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -16, 1, -16 - (i - 1) * 54),
+			-- Right edge, above the middle: clear of mobile jump and action buttons.
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -16, 0.45, (i - 1) * 54),
 			Size = UDim2.new(0, 220, 0, 46),
 			Parent = gui,
 		}).Activated:Connect(function()
