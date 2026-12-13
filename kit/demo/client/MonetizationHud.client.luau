@@ -360,6 +360,50 @@ offerBuy.Activated:Connect(function()
 	feedback(Remote:InvokeServer("Prompt", "StarterPack"))
 end)
 
+-- Studio test purchase panel (only when product ids are still 0). Real ids show Roblox's own dialog.
+local sim = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.55),
+	Size = UDim2.new(0, 380, 0, 190),
+	BackgroundColor3 = Color3.fromRGB(28, 30, 38),
+	Visible = false,
+	ZIndex = 15,
+	Parent = gui,
+}, { corner(16), make("UIStroke", { Color = ROBUX, Thickness = 3 }) })
+local simTitle =
+	text({ Position = UDim2.new(0, 16, 0, 16), Size = UDim2.new(1, -32, 0, 34), Parent = sim })
+local simPrice = text({
+	Position = UDim2.new(0, 16, 0, 56),
+	Size = UDim2.new(1, -32, 0, 30),
+	TextColor3 = ROBUX,
+	Parent = sim,
+})
+text({
+	Text = "Studio test purchase - no Robux charged",
+	Font = Enum.Font.Gotham,
+	TextColor3 = Color3.fromRGB(150, 155, 170),
+	Position = UDim2.new(0, 16, 1, -24),
+	Size = UDim2.new(1, -32, 0, 16),
+	Parent = sim,
+})
+local simName = ""
+button("Buy", ROBUX, {
+	Position = UDim2.new(0.06, 0, 1, -82),
+	Size = UDim2.new(0.56, 0, 0, 48),
+	Parent = sim,
+}).Activated:Connect(function()
+	sim.Visible = false
+	Remote:InvokeServer("SimBuy", simName)
+end)
+button("Cancel", Color3.fromRGB(70, 70, 85), {
+	Position = UDim2.new(0.66, 0, 1, -82),
+	Size = UDim2.new(0.28, 0, 0, 48),
+	Parent = sim,
+}).Activated:Connect(function()
+	sim.Visible = false
+	Remote:InvokeServer("SimCancel")
+end)
+
 Events.OnClientEvent:Connect(function(e: any)
 	if e.Type == "Offer" and e.Name == "StarterPack" then
 		local cat = Remote:InvokeServer("Catalog")
@@ -369,16 +413,23 @@ Events.OnClientEvent:Connect(function(e: any)
 			offer.Visible = true
 			pop(offer)
 		end
+	elseif e.Type == "SimPrompt" then
+		simName = e.Name
+		simTitle.Text = e.Display
+		simPrice.Text = string.format("R$ %d", e.Robux or 0)
+		offer.Visible = false
+		sim.Visible = true
+		pop(sim)
 	elseif e.Type == "AutoBought" then
-		showToast(string.upper(e.Name) .. " UNLOCKED!", GOLD)
+		showToast(string.upper(e.Display or e.Name) .. " UNLOCKED!", GOLD)
 		if shop.Visible then
 			drawShop()
 		end
 	elseif e.Type == "Granted" then
 		if e.Name == "StarterPack" then
 			showToast("Starter Pack claimed!", GOLD)
-		elseif e.Name == "Shield" then
-			showToast("Shield up!", PINK)
+		elseif not e.Auto then
+			showToast((e.Display or e.Name) .. "!", PINK)
 		end
 		if shop.Visible then
 			drawShop()

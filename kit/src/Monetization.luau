@@ -84,7 +84,7 @@ export type Options = {
 	Impulse: { [string]: Product }?,
 	InstallReceiptHandler: boolean?, -- default true
 	FallbackReceipt: ((receipt: any) -> any)?, -- called for products this module doesn't own
-	SimulateInStudio: boolean?, -- Id = 0 in Studio grants instantly (clearly labelled), for testing
+	SimulateInStudio: boolean?, -- Id = 0 in Studio: show a labelled test-purchase panel, for testing
 
 	-- For tests only.
 	FindPlayer: ((userId: number) -> Player?)?,
@@ -239,16 +239,15 @@ function Monetization._prompt(self: any, player: Player, name: string)
 	end
 	if id == 0 then
 		if self._options.SimulateInStudio and game:GetService("RunService"):IsStudio() then
-			-- Test path: no real product yet, so pretend Roblox sent a receipt.
-			task.spawn(function()
-				self:HandleReceipt({
-					PlayerId = player.UserId,
-					ProductId = 0,
-					PurchaseId = "studio-sim-" .. name .. "-" .. tostring(os.clock()),
-					SimulatedName = name,
-				})
-			end)
-			return { Ok = true, Message = "Simulated purchase (Studio test, no Robux)" }
+			-- Test path: no real product yet. The client shows a "test purchase" panel in place
+			-- of Roblox's dialog; confirming it calls SimulateBuy below.
+			self:_notify(player, {
+				Type = "SimPrompt",
+				Name = name,
+				Display = self:_display(name),
+				Robux = self:_robux(name),
+			})
+			return { Ok = true, Message = "" }
 		end
 		return { Ok = false, Message = "Not for sale yet." }
 	end
@@ -258,6 +257,41 @@ function Monetization._prompt(self: any, player: Player, name: string)
 		game:GetService("MarketplaceService"):PromptProductPurchase(player, id)
 	end
 	return { Ok = true, Message = "" }
+end
+
+function Monetization._display(self: any, name: string): string
+	local o = self._options
+	local p = (o.CoinPacks or {})[name] or (o.Impulse or {})[name]
+	if name == "StarterPack" then
+		p = o.StarterPack
+	end
+	local item = (o.Items or {})[name]
+	return (p and p.Display) or (item and item.Display) or name
+end
+
+function Monetization._robux(self: any, name: string): number?
+	local o = self._options
+	local p = (o.CoinPacks or {})[name] or (o.Impulse or {})[name]
+	if name == "StarterPack" then
+		p = o.StarterPack
+	end
+	return p and (self._prices[p.Id] or p.Robux)
+end
+
+-- Studio test purchases only: the player confirmed the test panel, so act as if Roblox sent a receipt.
+function Monetization.SimulateBuy(self: any, player: Player, name: string)
+	if not (self._options.SimulateInStudio and game:GetService("RunService"):IsStudio()) then
+		return
+	end
+	if self:_idFor(name) ~= 0 then
+		return
+	end
+	self:HandleReceipt({
+		PlayerId = player.UserId,
+		ProductId = 0,
+		PurchaseId = "studio-sim-" .. name .. "-" .. tostring(os.clock()),
+		SimulatedName = name,
+	})
 end
 
 -- Offer the starter pack once per session, if the player doesn't own it.
@@ -350,9 +384,17 @@ function Monetization.HandleReceipt(self: any, receipt: any): string?
 	if fresh then
 		if autoBought then
 			self._pending[player] = nil
-			self:_notify(player, { Type = "AutoBought", Name = autoBought })
+			self:_notify(
+				player,
+				{ Type = "AutoBought", Name = autoBought, Display = self:_display(autoBought) }
+			)
 		end
-		self:_notify(player, { Type = "Granted", Name = name })
+		self:_notify(player, {
+			Type = "Granted",
+			Name = name,
+			Display = self:_display(name),
+			Auto = autoBought ~= nil,
+		})
 		if kind == "Pack" then
 			self:_logEconomy(player, name, o.CoinPacks[name].Amount, endingBalance)
 		end
@@ -483,6 +525,12 @@ function Monetization.Start(self: any)
 			return self:Buy(player, name)
 		elseif action == "Prompt" and type(name) == "string" then
 			return self:_prompt(player, name)
+		elseif action == "SimBuy" and type(name) == "string" then
+			self:SimulateBuy(player, name)
+			return { Ok = true, Message = "" }
+		elseif action == "SimCancel" then
+			self._pending[player] = nil
+			return { Ok = true, Message = "" }
 		end
 		return { Ok = false, Message = "Bad request." }
 	end
