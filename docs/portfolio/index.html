@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeeBoom Dev | Roblox Scripter: Shops and Monetization</title>
+<meta name="description" content="Roblox scripter. Shops, dev products, starter packs, onboarding and safe data saving for games that already have players.">
+<style>
+  :root { --bg:#0f1117; --card:#181b24; --line:#262a36; --text:#e8eaf0; --dim:#9aa0b2; --gold:#ffc43c; --green:#3cc878; --pink:#ff508c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  header { padding:64px 0 36px; }
+  .tag { color:var(--gold); font-weight:700; letter-spacing:.08em; font-size:13px; text-transform:uppercase; }
+  h1 { font-size:clamp(32px,5vw,52px); line-height:1.1; margin:10px 0 14px; }
+  h1 span { color:var(--gold); }
+  .lead { color:var(--dim); font-size:19px; max-width:680px; margin:0; }
+  .cta { display:flex; gap:12px; flex-wrap:wrap; margin-top:26px; }
+  .btn { display:inline-block; padding:12px 18px; border-radius:10px; font-weight:700; text-decoration:none; }
+  .btn.main { background:var(--green); color:#06210f; }
+  .btn.alt { border:1px solid var(--line); color:var(--text); }
+  section { padding:34px 0; border-top:1px solid var(--line); }
+  h2 { font-size:26px; margin:0 0 6px; }
+  .sub { color:var(--dim); margin:0 0 22px; }
+  .hero-video { width:100%; border-radius:14px; border:1px solid var(--line); background:#000; display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .card video { width:100%; display:block; background:#000; aspect-ratio:16/9; }
+  .card .body { padding:14px 16px 16px; }
+  .card h3 { margin:0 0 4px; font-size:17px; }
+  .card p { margin:0; color:var(--dim); font-size:14.5px; }
+  ul.sys { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  ul.sys li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  ul.sys b { display:block; margin-bottom:2px; }
+  ul.sys span { color:var(--dim); font-size:14.5px; }
+  pre { background:#0b0d12; border:1px solid var(--line); border-radius:12px; padding:18px; overflow:auto; font:13.5px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; color:#d6d9e3; }
+  .k { color:#ff7aa8; } .c { color:#6b7287; } .s { color:#a5e075; } .f { color:#7cc4ff; } .n { color:#ffc43c; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:13px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; font-size:14px; }
+  td.price { color:var(--gold); font-weight:800; white-space:nowrap; }
+  .note { color:var(--dim); font-size:14.5px; margin-top:12px; }
+  .how { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+  .how div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .how b { color:var(--gold); }
+  footer { padding:40px 0 60px; border-top:1px solid var(--line); color:var(--dim); }
+  footer b { color:var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Roblox scripter · Luau</div>
+  <h1>Your game has players.<br><span>Let's make it earn.</span></h1>
+  <p class="lead">I build shops, dev products, starter packs and first-90-seconds onboarding for Roblox games that already get visits but earn little per player. Clean modules, tested, and dropped into your existing game.</p>
+  <div class="cta">
+    <a class="btn main" href="#contact">Message me on Discord</a>
+    <a class="btn alt" href="https://github.com/Kaboom336/swarmbreak/tree/monetization-kit/kit">View the code</a>
+  </div>
+</header>
+
+<section>
+  <h2>The 28-second demo</h2>
+  <p class="sub">Built on Roblox's Platformer template so you can see it in a real game. The template is Roblox's; the shop, offers, onboarding and purchase flow are mine.</p>
+  <video class="hero-video" src="clips/showcase.mp4" poster="clips/1-cant-afford-to-sale.jpg" controls playsinline preload="metadata"></video>
+</section>
+
+<section>
+  <h2>What each piece does</h2>
+  <p class="sub">Short clips, one system each.</p>
+  <div class="grid">
+    <div class="card"><video src="clips/1-cant-afford-to-sale.mp4" poster="clips/1-cant-afford-to-sale.jpg" controls playsinline preload="none"></video>
+      <div class="body"><h3>"Not enough coins" becomes a sale</h3><p>Player taps an item they can't afford. The smallest coin pack that covers the gap pops up, and after they buy it the item unlocks on its own.</p></div></div>
+    <div class="card"><video src="clips/2-guided-start.mp4" poster="clips/2-guided-start.jpg" controls playsinline preload="none"></video>
+      <div class="body"><h3>Guided first seconds</h3><p>A glowing beam and one-line hints instead of a text tutorial. Each step is logged to your Creator Dashboard funnel.</p></div></div>
+    <div class="card"><video src="clips/3-starter-pack.mp4" poster="clips/3-starter-pack.jpg" controls playsinline preload="none"></video>
+      <div class="body"><h3>Starter pack offer</h3><p>A one-time, high-value bundle shown to new players after they've had a taste of the game. Never shown again once owned.</p></div></div>
+    <div class="card"><video src="clips/4-shop-and-packs.mp4" poster="clips/4-shop-and-packs.jpg" controls playsinline preload="none"></video>
+      <div class="body"><h3>Clean shop</h3><p>Coin items, owned states and coin packs with live Robux prices pulled from your dev products.</p></div></div>
+    <div class="card"><video src="clips/5-impulse-skip.mp4" poster="clips/5-impulse-skip.jpg" controls playsinline preload="none"></video>
+      <div class="body"><h3>Under-10-Robux impulse buy</h3><p>One tap, always on screen. Here a 5 Robux "skip to the top" that teleports the player.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Systems I build</h2>
+  <p class="sub">All of these exist as working, tested modules in my kit.</p>
+  <ul class="sys">
+    <li><b>Monetization</b><span>Dev products, coin packs, starter pack, impulse items, smart "buy the coins you need" prompt.</span></li>
+    <li><b>Safe receipts</b><span>ProcessReceipt with PurchaseId dedupe: a purchase is granted once and only confirmed after the data saves.</span></li>
+    <li><b>Player data</b><span>DataStore saving with session handling, retries and safe loading, or an adapter for ProfileStore.</span></li>
+    <li><b>Shop</b><span>Coin shop with one-time and repeat items, owned states, server-side checks.</span></li>
+    <li><b>Daily rewards</b><span>Streak-based rewards that can't be farmed by changing the clock.</span></li>
+    <li><b>Onboarding</b><span>Step funnel with beam guide, auto-equip and analytics events.</span></li>
+    <li><b>Wave system</b><span>Config-driven enemy waves for survival and tower games.</span></li>
+    <li><b>Bug fixing</b><span>Broken saves, double purchases, remotes that exploiters can abuse.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Code sample</h2>
+  <p class="sub">From the receipt handler. A purchase is recorded once by PurchaseId, coins are added, and the item the player was trying to buy is finished for them.</p>
+<pre><span class="k">local</span> loaded = o.Store:<span class="f">Update</span>(player, <span class="k">function</span>(data)
+	data.Receipts = data.Receipts <span class="k">or</span> {}
+	<span class="k">if</span> table.<span class="f">find</span>(data.Receipts, receipt.PurchaseId) <span class="k">then</span>
+		<span class="k">return</span> <span class="c">-- already paid; just make sure it's saved</span>
+	<span class="k">end</span>
+	fresh = <span class="k">true</span>
+	table.<span class="f">insert</span>(data.Receipts, receipt.PurchaseId)
+
+	<span class="k">if</span> kind == <span class="s">"Pack"</span> <span class="k">then</span>
+		data[currency] = (data[currency] <span class="k">or</span> <span class="n">0</span>) + o.CoinPacks[name].Amount
+		<span class="c">-- Finish the purchase they were trying to make.</span>
+		<span class="k">local</span> pending = self._pending[player]
+		<span class="k">if</span> pending <span class="k">and</span> pending.Pack == name <span class="k">and</span> self:<span class="f">_clock</span>() &lt;= pending.Expires <span class="k">then</span>
+			<span class="k">local</span> r = self:<span class="f">_spend</span>(player, data, pending.Item)
+			<span class="k">if</span> r.Ok <span class="k">then</span> autoBought = pending.Item <span class="k">end</span>
+		<span class="k">end</span>
+	<span class="k">end</span>
+<span class="k">end</span>)
+<span class="k">if not</span> loaded <span class="k">then return</span> Monetization.NotYet <span class="k">end</span>
+<span class="k">if</span> o.Store.Save <span class="k">and not</span> o.Store:<span class="f">Save</span>(player) <span class="k">then</span>
+	<span class="k">return</span> Monetization.NotYet <span class="c">-- the retry sees the PurchaseId and only saves</span>
+<span class="k">end</span></pre>
+  <p class="note">Full source and 43 unit tests: <a href="https://github.com/Kaboom336/swarmbreak/tree/monetization-kit/kit" style="color:var(--gold)">github.com/Kaboom336/swarmbreak</a></p>
+</section>
+
+<section>
+  <h2>Intro prices</h2>
+  <p class="sub">For my first 3 clients, in exchange for a review.</p>
+  <table>
+    <tr><th>Package</th><th>What you get</th><th>Price</th></tr>
+    <tr><td><b>Quick Win</b></td><td>Smart coin prompt wired into your existing shop + 3 coin packs set up</td><td class="price">$5</td></tr>
+    <tr><td><b>Shop Upgrade</b></td><td>Quick Win + new shop UI, starter pack, one under-10-Robux item, safe receipts</td><td class="price">$10</td></tr>
+    <tr><td><b>Full First 90</b></td><td>Shop Upgrade + on-map shop stands, onboarding beam and hints, funnel analytics, 7 days of tweaks</td><td class="price">$20</td></tr>
+  </table>
+  <p class="note">Cash App or Robux. $5 and $10 jobs: pay after you've seen it working on video, before you get the files. $20 job: half upfront, half on delivery. Other systems and bug fixes: message me for a quote.</p>
+</section>
+
+<section>
+  <h2>How I work</h2>
+  <div class="how">
+    <div><b>1.</b> You send your game and what players spend on. I confirm scope and price in one message.</div>
+    <div><b>2.</b> I build in a copy of your place and send a progress clip halfway.</div>
+    <div><b>3.</b> You see it working (video or Team Create test) before paying the rest.</div>
+    <div><b>4.</b> You get the scripts plus a short note on how to change prices and items.</div>
+  </div>
+</section>
+
+<footer id="contact">
+  Message me on Discord: <b>zeus_</b> · I reply fast and send clips as I go.
+</footer>
+
+</div>
+</body>
+</html>
